@@ -1,0 +1,24 @@
+services:
+  opensteel-l2:
+    build: .
+    container_name: opensteel-l2-server
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      OPENSTEEL_HOST: "0.0.0.0"
+      OPENSTEEL_PORT: "8090"
+      OPENSTEEL_AUDIT_DB: "/data/opensteel_l2_audit.db"
+      # Set a strong API token before deploying in plant OT DMZ:
+      # OPENSTEEL_API_KEY: "change-me-in-production"
+    volumes:
+      - opensteel_audit_data:/data
+      - ./config:/app/config:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  opensteel_audit_data:

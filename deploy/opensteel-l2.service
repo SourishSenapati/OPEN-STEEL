@@ -1,0 +1,24 @@
+[Unit]
+Description=OpenSteel-L2 Read-Only Level 2 Steelworks Advisory Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=opensteel
+Group=opensteel
+WorkingDirectory=/opt/opensteel-l2
+Environment="OPENSTEEL_HOST=0.0.0.0"
+Environment="OPENSTEEL_PORT=8090"
+Environment="OPENSTEEL_AUDIT_DB=/var/lib/opensteel-l2/opensteel_l2_audit.db"
+# Environment="OPENSTEEL_API_KEY=replace-with-ot-secret"
+ExecStart=/opt/opensteel-l2/.venv/bin/opensteel-server
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/opensteel-l2
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

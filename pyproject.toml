@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opensteel-l2"
+version = "2.0.0"
+description = "Clean-room open-source Level 2 metallurgical and steelworks optimization server (MILP, PDE, Thermochemistry, Modbus/OPC-UA, SQLite Audit, Excel Reports)"
+readme = "README.md"
+license = { text = "OpenSteel-L2 Custom Source-Available License" }
+authors = [{ name = "Sourish Senapati" }]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+opcua = ["asyncua>=1.1"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+opensteel-l2 = "opensteel_l2.cli:main"
+opensteel-server = "opensteel_l2.api_server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["opensteel_l2*"]

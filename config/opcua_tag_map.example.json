@@ -1,0 +1,17 @@
+{
+  "plant_name": "Eastern India 2.5 MTPA Integrated Steelworks",
+  "endpoint": "opc.tcp://10.20.30.10:4840/freeopcua/server/",
+  "write_enabled": false,
+  "poll_interval_seconds": 10,
+  "tags": [
+    { "node_id": "ns=2;s=BF1.CokeRate_kg_tHM", "model_field": "coke_rate", "scale": 1.0, "offset": 0.0, "unit": "kg/tHM" },
+    { "node_id": "ns=2;s=BF1.PCIRate_kg_tHM", "model_field": "pci_rate", "scale": 1.0, "offset": 0.0, "unit": "kg/tHM" },
+    { "node_id": "ns=2;s=BF1.HotBlastTemp_C", "model_field": "blast_temp", "scale": 1.0, "offset": 0.0, "unit": "degC" },
+    { "node_id": "ns=2;s=BF1.BlastO2_pct", "model_field": "blast_o2", "scale": 1.0, "offset": 0.0, "unit": "%" },
+    { "node_id": "ns=2;s=GAS.BFG_Holder_kNm3", "model_field": "gh_bfg_init", "scale": 1.0, "offset": 0.0, "unit": "kNm3" },
+    { "node_id": "ns=2;s=GAS.COG_Holder_kNm3", "model_field": "gh_cog_init", "scale": 1.0, "offset": 0.0, "unit": "kNm3" },
+    { "node_id": "ns=2;s=GAS.BOFG_Holder_kNm3", "model_field": "gh_bofg_init", "scale": 1.0, "offset": 0.0, "unit": "kNm3" },
+    { "node_id": "ns=2;s=CCM1.CastingSpeed_m_min", "model_field": "cast_speed", "scale": 1.0, "offset": 0.0, "unit": "m/min" },
+    { "node_id": "ns=2;s=HSM.F7_ExitTemp_C", "model_field": "fdt", "scale": 1.0, "offset": 0.0, "unit": "degC" }
+  ]
+}

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenSteel-L2 v2.0 | End-to-End Clean-Room Steelworks Level 2 Suite</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111a2e; --border: #233250; --text: #e2e8f0;
+    --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--border); background: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 17px; }
+  .badge { font-size: 11px; padding: 4px 10px; border-radius: 4px; background: #14532d; color: #86efac; border: 1px solid #166534; font-weight: 600; }
+  nav { display: flex; gap: 6px; padding: 10px 24px; border-bottom: 1px solid var(--border); background: #0d1526; flex-wrap: wrap; }
+  nav button { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 7px 12px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  nav button.active { background: #0369a1; color: #fff; border-color: var(--accent); }
+  main { padding: 18px 24px; max-width: 1440px; margin: 0 auto; }
+  .tab { display: none; } .tab.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
+  label { display: block; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  input, textarea { width: 100%; margin-top: 3px; padding: 6px 9px; background: #09101d; border: 1px solid var(--border); color: var(--text); border-radius: 4px; font-size: 12.5px; }
+  .run-btn { margin-top: 12px; width: 100%; padding: 8px; background: #0284c7; color: #fff; border: none; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .run-btn:hover { background: #0369a1; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #0d1526; border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; }
+  .kpi .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+  .kpi .val { font-size: 18px; font-weight: 700; margin-top: 3px; color: #f8fafc; }
+  .kpi .val.ok { color: var(--ok); } .kpi .val.warn { color: var(--warn); } .kpi .val.err { color: var(--err); }
+  canvas { width: 100%; height: 260px; background: #09101d; border: 1px solid var(--border); border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; background: #0d1526; }
+  .note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>OpenSteel-L2 v2.0 — Complete Clean-Room Steelworks Level 2 Optimization Suite</h1>
+    <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">Apache-2.0 | BF/EASyMelt -&gt; BOF/EAF -&gt; Caster (Solid Control) -&gt; Furnace (Prometheus) -&gt; 7-Stand Hot Mill (PSC/FTC) -&gt; ROT/MPM -&gt; Off-Gas MILP (Viridis)</div>
+  </div>
+  <span class="badge">READ-ONLY L2 ADVISORY</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('gas', this)">1. Off-Gas MILP (Viridis)</button>
+  <button onclick="showTab('bf', this)">2. Blast Furnace (BFXpert/EASyMelt)</button>
+  <button onclick="showTab('melt', this)">3. BOF Blow &amp; EAF LP</button>
+  <button onclick="showTab('caster', this)">4. Caster (Solid Control)</button>
+  <button onclick="showTab('furnace', this)">5. Furnace (Prometheus)</button>
+  <button onclick="showTab('mill', this)">6. Hot Mill (PSC / FTC)</button>
+  <button onclick="showTab('rot', this)">7. ROT &amp; Microstructure (CSC/MPM)</button>
+  <button onclick="showTab('util', this)">8. GCP Scrubber &amp; Cooling</button>
+</nav>
+
+<main>
+  <!-- TAB 1: GAS DISPATCH + HISTORIAN CSV -->
+  <section id="tab-gas" class="tab active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Off-Gas Network &amp; CSV Historian</h2>
+        <label>Natural Gas Price (INR / kNm3)<input id="g_ng" type="number" value="42000"></label>
+        <label>Peak Grid Tariff (INR / MWh)<input id="g_peak" type="number" value="9600"></label>
+        <label>Off-Peak Grid Tariff (INR / MWh)<input id="g_off" type="number" value="5800"></label>
+        <label>Flaring Penalty (INR / GJ)<input id="g_flare" type="number" value="180"></label>
+        <label>Optional: Upload Plant 24h Historian CSV<input id="g_file" type="file" accept=".csv"></label>
+        <button class="run-btn" onclick="runGas()">Solve HiGHS MILP Dispatch</button>
+        <p class="note">CSV columns: hour, gen_bfg_knm3, gen_cog_knm3, gen_bofg_knm3, dem_stoves_gj, dem_reheat_gj, dem_coke_gj, elec_load_mw, grid_price_inr_mwh</p>
+      </div>
+      <div>
+        <div class="kpis" id="gas-kpis"></div>
+        <div class="card">
+          <h2>24-Hour Gasholder Inventory &amp; CPP Dispatch Trajectory</h2>
+          <canvas id="gas-canvas" width="900" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: BLAST FURNACE -->
+  <section id="tab-bf" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Blast Furnace &amp; EASyMelt H2</h2>
+        <label>Coke Rate (kg / tHM)<input id="b_coke" type="number" value="385"></label>
+        <label>PCI Coal Rate (kg / tHM)<input id="b_pci" type="number" value="155"></label>
+        <label>Hot Blast Temp (C)<input id="b_tb" type="number" value="1180"></label>
+        <label>Blast O2 Enrichment (%)<input id="b_o2" type="number" step="0.5" value="25.0"></label>
+        <label>Green H2 Injection (Nm3 / tHM)<input id="b_h2" type="number" value="0"></label>
+        <label>Plasma Superheat (kWh / tHM)<input id="b_pl" type="number" value="0"></label>
+        <button class="run-btn" onclick="runBF()">Solve BF &amp; EASyMelt Sweep</button>
+      </div>
+      <div>
+        <div class="kpis" id="bf-kpis"></div>
+        <div class="card">
+          <h2>EASyMelt-Style H2 Injection &amp; Plasma Superheat Trade-Off</h2>
+          <table id="bf-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BOF & EAF MELTSHOP -->
+  <section id="tab-melt" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>BOF Blow &amp; EAF Target Grade</h2>
+        <label>BOF Hot Metal Temp (C)<input id="m_hmt" type="number" value="1360"></label>
+        <label>BOF Hot Metal Si (%)<input id="m_si" type="number" step="0.05" value="0.65"></label>
+        <label>BOF Turndown Target (C)<input id="m_td" type="number" value="1650"></label>
+        <label>EAF Target C Min / Max (%)<input id="m_cmin" type="number" step="0.01" value="0.18"></label>
+        <label>EAF Target Mn Min (%)<input id="m_mn" type="number" step="0.05" value="0.65"></label>
+        <label>EAF Power Tariff (INR/kWh)<input id="m_tar" type="number" step="0.5" value="7.5"></label>
+        <button class="run-btn" onclick="runMelt()">Solve BOF Balance &amp; EAF LP</button>
+      </div>
+      <div>
+        <div class="kpis" id="melt-kpis"></div>
+        <div class="card">
+          <h2>Optimal EAF Charge Recipe per Tonne Liquid Steel (HiGHS LP)</h2>
+          <table id="melt-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CONTINUOUS CASTER -->
+  <section id="tab-caster" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Slab Caster Parameters</h2>
+        <label>Slab Thickness (mm)<input id="c_thk" type="number" value="220"></label>
+        <label>Slab Width (mm)<input id="c_wid" type="number" value="1500"></label>
+        <label>Casting Speed (m / min)<input id="c_spd" type="number" step="0.05" value="1.15"></label>
+        <label>Tundish Temperature (C)<input id="c_tund" type="number" value="1542"></label>
+        <label>Mold Oscillation Freq (cpm)<input id="c_osc" type="number" value="135"></label>
+        <button class="run-btn" onclick="runCaster()">Solve Enthalpy Solidification</button>
+      </div>
+      <div>
+        <div class="kpis" id="caster-kpis"></div>
+        <div class="card">
+          <h2>Solidified Shell Growth &amp; Segment Thermal Profile</h2>
+          <table id="caster-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: REHEATING FURNACE -->
+  <section id="tab-furnace" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Slab &amp; Furnace Zones</h2>
+        <label>Slab Thickness (mm)<input id="f_thk" type="number" value="220"></label>
+        <label>Charge Temp (C)<input id="f_chg" type="number" value="30"></label>
+        <label>Soaking Zone Temp (C)<input id="f_z4" type="number" value="1250"></label>
+        <label>Mill Delay Duration (min)<input id="f_del" type="number" value="45"></label>
+        <label>Excess Air (%)<input id="f_air" type="number" value="12"></label>
+        <button class="run-btn" onclick="runFurnace()">Run Crank-Nicolson PDE</button>
+      </div>
+      <div>
+        <div class="kpis" id="furnace-kpis"></div>
+        <div class="card">
+          <h2>Slab Surface vs. Core Heating Profile (C)</h2>
+          <canvas id="furnace-canvas" width="900" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: 7-STAND HOT STRIP MILL -->
+  <section id="tab-mill" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>7-Stand Hot Strip Mill (F1-F7)</h2>
+        <label>Transfer Bar Entry Gauge (mm)<input id="r_hin" type="number" value="32.0"></label>
+        <label>Target Exit Gauge (mm)<input id="r_hout" type="number" step="0.2" value="2.8"></label>
+        <label>Strip Width (mm)<input id="r_wid" type="number" value="1250"></label>
+        <label>F1 Entry Temp (C)<input id="r_t" type="number" value="1040"></label>
+        <label>F7 Delivery Speed (m/s)<input id="r_v" type="number" step="0.5" value="11.0"></label>
+        <label>Steel Carbon (%)<input id="r_c" type="number" step="0.02" value="0.08"></label>
+        <button class="run-btn" onclick="runMill()">Solve Sims / Hitchcock PSC</button>
+      </div>
+      <div>
+        <div class="kpis" id="mill-kpis"></div>
+        <div class="card">
+          <h2>Stand-by-Stand Roll Force, Drive Power, AGC Gap &amp; Thermal Schedule</h2>
+          <table id="mill-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: RUNOUT TABLE & MICROSTRUCTURE -->
+  <section id="tab-rot" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>ROT Cooling &amp; Alloy Chemistry</h2>
+        <label>Strip Gauge (mm)<input id="o_h" type="number" step="0.2" value="2.8"></label>
+        <label>Finishing Delivery Temp FDT (C)<input id="o_fdt" type="number" value="875"></label>
+        <label>Target Coiling Temp CT (C)<input id="o_ct" type="number" value="610"></label>
+        <label>Carbon (%)<input id="o_c" type="number" step="0.02" value="0.14"></label>
+        <label>Manganese (%)<input id="o_mn" type="number" step="0.05" value="1.15"></label>
+        <label>Niobium Microalloy (%)<input id="o_nb" type="number" step="0.005" value="0.025"></label>
+        <button class="run-btn" onclick="runROT()">Solve Cooling &amp; Mechanical MPM</button>
+      </div>
+      <div>
+        <div class="kpis" id="rot-kpis"></div>
+        <div class="card">
+          <h2>Runout Table Strip Temperature Profile (C vs. Distance m)</h2>
+          <canvas id="rot-canvas" width="900" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 8: UTILITIES -->
+  <section id="tab-util" class="tab">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Scrubber &amp; Cooling Water</h2>
+        <label>Venturi Throat Velocity (m/s)<input id="u_vt" type="number" value="115"></label>
+        <label>Scrubber L/G Ratio (L/m3)<input id="u_lg" type="number" step="0.1" value="2.0"></label>
+        <label>Inlet Dust Loading (mg/Nm3)<input id="u_dust" type="number" value="2200"></label>
+        <label>Cooling Circulation (m3/h)<input id="u_flow" type="number" value="4500"></label>
+        <label>Cooling Tower COC<input id="u_coc" type="number" step="0.5" value="4.5"></label>
+        <label>Water pH<input id="u_ph" type="number" step="0.1" value="7.9"></label>
+        <button class="run-btn" onclick="runUtil()">Evaluate GCP &amp; Cooling Loop</button>
+      </div>
+      <div>
+        <div class="kpis" id="util-kpis"></div>
+        <div class="card">
+          <h2>Venturi Fractional Particulate Capture (Calvert Model)</h2>
+          <table id="util-table"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let uploadedCsvText = '';
+document.getElementById('g_file').addEventListener('change', async (ev) => {
+  const file = ev.target.files[0];
+  uploadedCsvText = file ? await file.text() : '';
+});
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderKPIs(elId, items) {
+  document.getElementById(elId).innerHTML = items.map(k =>
+    `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val ${k.cls||''}">${k.val}</div></div>`
+  ).join('');
+}
+
+function drawLines(canvasId, seriesList) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  const pad = { l: 55, r: 20, t: 28, b: 28 };
+  const W = c.width - pad.l - pad.r, H = c.height - pad.t - pad.b;
+  const allVals = seriesList.flatMap(s => s.data);
+  const ymin = Math.min(0, Math.min(...allVals)), ymax = Math.max(...allVals) * 1.08 || 1;
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + H * (i / 4);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + W, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '11px Segoe UI';
+    ctx.fillText((ymax - (ymax - ymin) * (i / 4)).toFixed(0), 8, y + 4);
+  }
+  seriesList.forEach((s, si) => {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.beginPath();
+    s.data.forEach((v, i) => {
+      const x = pad.l + (W * i) / Math.max(1, s.data.length - 1);
+      const y = pad.t + H * (1 - (v - ymin) / (ymax - ymin));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = s.color; ctx.fillRect(pad.l + si * 175, 8, 12, 8);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillText(s.name, pad.l + si * 175 + 18, 16);
+  });
+}
+
+async function postJSON(url, data) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  return r.json();
+}
+
+async function runGas() {
+  const d = await postJSON('/api/gas', {
+    ng_price: +g_ng.value, peak_tariff: +g_peak.value, offpeak_tariff: +g_off.value,
+    flare_penalty: +g_flare.value, csv_text: uploadedCsvText
+  });
+  const bc = d.baseline_comparison;
+  renderKPIs('gas-kpis', [
+    { lbl: 'Annual Savings vs Manual', val: `INR ${bc.annual_savings_inr_crores.toFixed(2)} Cr`, cls: 'ok' },
+    { lbl: 'Daily Cost Reduction', val: `INR ${Math.round(bc.daily_savings_inr).toLocaleString()}`, cls: 'ok' },
+    { lbl: 'Flaring Reduction', val: `${bc.flaring_reduction_pct.toFixed(1)}%` },
+    { lbl: 'Optimal Flared Gas', val: `${d.total_flared_gj.toFixed(1)} GJ/d` },
+    { lbl: 'CPP Generation', val: `${d.total_cpp_gen_mwh.toFixed(0)} MWh/d` },
+  ]);
+  const h = d.hourly_schedule;
+  drawLines('gas-canvas', [
+    { name: 'BFG Holder (kNm3)', data: h.gh_bfg_knm3, color: '#38bdf8' },
+    { name: 'COG Holder (kNm3)', data: h.gh_cog_knm3, color: '#22c55e' },
+    { name: 'BOFG Holder (kNm3)', data: h.gh_bofg_knm3, color: '#f59e0b' },
+    { name: 'CPP Output (MW)', data: h.cpp_mw, color: '#a855f7' },
+  ]);
+}
+
+async function runBF() {
+  const d = await postJSON('/api/bf', {
+    coke_rate: +b_coke.value, pci_rate: +b_pci.value, blast_temp: +b_tb.value,
+    blast_o2: +b_o2.value, h2_inject: +b_h2.value, plasma_kwh: +b_pl.value
+  });
+  const s = d.state;
+  renderKPIs('bf-kpis', [
+    { lbl: 'RAFT', val: `${s.raft_c.toFixed(0)} C`, cls: s.raft_status.startsWith('OPTIMAL') ? 'ok' : 'warn' },
+    { lbl: 'Top-Gas eta_CO', val: `${s.eta_co_pct.toFixed(1)}%` },
+    { lbl: 'Scope-1 CO2', val: `${s.co2_intensity_kg_thm.toFixed(0)} kg/tHM` },
+    { lbl: 'Slag Basicity B2', val: `${s.slag_basicity_b2.toFixed(2)}` },
+    { lbl: 'Closure Error', val: `${s.mass_balance_closure_err_kg.toExponential(1)} kg`, cls: 'ok' },
+  ]);
+  document.getElementById('bf-table').innerHTML =
+    '<tr><th>H2 (Nm3/tHM)</th><th>Coke (kg/tHM)</th><th>RAFT w/o Plasma</th><th>Plasma (kWh/tHM)</th><th>Comp. RAFT</th><th>CO2 (kg/tHM)</th><th>CO2 Cut</th></tr>' +
+    d.easymelt_sweep.map(r => `<tr><td>${r.h2_inject_nm3_thm}</td><td>${r.coke_rate_kg_thm}</td><td>${r.raft_without_plasma_c} C</td><td>${r.plasma_superheat_kwh_thm}</td><td>${r.raft_compensated_c} C</td><td>${r.co2_intensity_kg_thm}</td><td style="color:#22c55e;font-weight:700">${r.co2_reduction_pct}%</td></tr>`).join('');
+}
+
+async function runMelt() {
+  const d = await postJSON('/api/meltshop', {
+    hm_temp: +m_hmt.value, hm_si: +m_si.value, td_temp: +m_td.value,
+    c_min: +m_cmin.value, mn_min: +m_mn.value, elec_tariff: +m_tar.value
+  });
+  const b = d.bof, e = d.eaf;
+  renderKPIs('melt-kpis', [
+    { lbl: 'BOF HM / Scrap Split', val: `${b.hot_metal_ratio_pct}% / ${(100-b.hot_metal_ratio_pct).toFixed(1)}%` },
+    { lbl: 'BOF O2 Blow / Lime', val: `${b.oxygen_blow_nm3_per_t} Nm3 / ${b.burnt_lime_kg_per_t} kg` },
+    { lbl: 'BOFG Recoverable', val: `${b.bofg_recoverable_nm3_per_t} Nm3/t` },
+    { lbl: 'EAF Optimal Cost', val: `INR ${e.total_conversion_cost_inr_per_t.toLocaleString()}/t`, cls: 'ok' },
+    { lbl: 'EAF Power / B2', val: `${e.electrical_energy_kwh_per_t} kWh/t | B2=${e.slag_metrics.basicity_b2}` },
+  ]);
+  document.getElementById('melt-table').innerHTML =
+    '<tr><th>EAF Charge Material</th><th>Optimal Mass (kg/t)</th><th>Cost (INR/t)</th></tr>' +
+    e.charge_recipe.map(r => `<tr><td>${r.material}</td><td>${r.kg_per_t_steel}</td><td>INR ${r.cost_inr_per_t_steel.toLocaleString()}</td></tr>`).join('');
+}
+
+async function runCaster() {
+  const d = await postJSON('/api/caster', {
+    thickness_mm: +c_thk.value, width_mm: +c_wid.value, cast_speed: +c_spd.value,
+    tundish_c: +c_tund.value, osc_freq: +c_osc.value
+  });
+  renderKPIs('caster-kpis', [
+    { lbl: 'Metallurgical Length', val: `${d.metallurgical_length_m} / ${d.machine_length_m} m`, cls: d.liquid_core_breakout_risk ? 'err' : 'ok' },
+    { lbl: 'Mold Exit Shell', val: `${d.mold_exit_shell_mm} mm` },
+    { lbl: 'Max Safe Speed', val: `${d.recommended_max_speed_m_min} m/min`, cls: 'ok' },
+    { lbl: 'Throughput / Strand', val: `${d.strand_throughput_tph} t/h` },
+    { lbl: 'Neg. Strip Time tn', val: `${d.mold_oscillation.negative_strip_time_s} s`, cls: d.mold_oscillation.sticker_breakout_risk ? 'err' : 'ok' },
+  ]);
+  document.getElementById('caster-table').innerHTML =
+    '<tr><th>Cooling Segment</th><th>End Z (m)</th><th>Spray h_eff (W/m2K)</th><th>Surface Temp (C)</th><th>Core Temp (C)</th><th>Solid Shell (mm)</th></tr>' +
+    d.zone_summaries.map(z => `<tr><td>${z.zone}</td><td>${z.end_z_m}</td><td>${z.h_eff_w_m2k}</td><td>${z.exit_surface_c}</td><td>${z.exit_core_c}</td><td><b>${z.exit_shell_mm}</b></td></tr>`).join('');
+}
+
+async function runFurnace() {
+  const d = await postJSON('/api/furnace', {
+    thickness_mm: +f_thk.value, charge_temp_c: +f_chg.value, z4_c: +f_z4.value, delay_min: +f_del.value, excess_air_pct: +f_air.value
+  });
+  const r = d.reheating, dl = d.delay_analysis, cb = d.combustion;
+  renderKPIs('furnace-kpis', [
+    { lbl: 'Dropout Mean Temp', val: `${r.dropout_mean_c.toFixed(1)} C`, cls: r.meets_dropout_target ? 'ok' : 'warn' },
+    { lbl: 'Surface - Core dT', val: `${r.surface_to_core_delta_c.toFixed(1)} C` },
+    { lbl: 'Scale Loss', val: `${r.metallic_scale_loss_kg_per_t.toFixed(2)} kg/t` },
+    { lbl: 'Delay Setback Save', val: `INR ${dl.total_delay_savings_inr_per_t.toFixed(0)} / t`, cls: 'ok' },
+    { lbl: 'Combustion Eff', val: `${cb.net_thermal_efficiency_pct.toFixed(1)}%` },
+  ]);
+  const h = r.history;
+  drawLines('furnace-canvas', [
+    { name: 'Gas Temp (C)', data: h.t_gas_c, color: '#ef4444' },
+    { name: 'Slab Surface (C)', data: h.t_surface_c, color: '#f59e0b' },
+    { name: 'Slab Mean (C)', data: h.t_mean_c, color: '#38bdf8' },
+    { name: 'Slab Core (C)', data: h.t_core_c, color: '#22c55e' },
+  ]);
+}
+
+async function runMill() {
+  const d = await postJSON('/api/mill', {
+    h_in: +r_hin.value, h_out: +r_hout.value, width_mm: +r_wid.value,
+    entry_temp: +r_t.value, exit_speed: +r_v.value, carbon_pct: +r_c.value
+  });
+  renderKPIs('mill-kpis', [
+    { lbl: 'FDT (F7 Exit)', val: `${d.finishing_delivery_temp_c} C`, cls: 'ok' },
+    { lbl: 'Total Drive Power', val: `${d.total_mill_power_mw} MW` },
+    { lbl: 'Specific Energy', val: `${d.specific_rolling_energy_kwh_t} kWh/t` },
+    { lbl: 'Max Stand Force', val: `${d.max_stand_force_mn} MN`, cls: d.all_stands_within_limits ? 'ok' : 'err' },
+    { lbl: 'Mill Throughput', val: `${d.mill_throughput_tph} t/h` },
+  ]);
+  document.getElementById('mill-table').innerHTML =
+    '<tr><th>Stand</th><th>h_in (mm)</th><th>h_out (mm)</th><th>Red (%)</th><th>Speed (m/s)</th><th>Exit Temp (C)</th><th>Force (MN)</th><th>Power (MW)</th><th>AGC Gap (mm)</th></tr>' +
+    d.stands.map(s => `<tr><td><b>${s.stand}</b></td><td>${s.h_in_mm}</td><td>${s.h_out_mm}</td><td>${s.reduction_pct}%</td><td>${s.exit_speed_m_s}</td><td>${s.exit_temp_c}</td><td>${s.roll_force_mn}</td><td>${s.drive_power_mw}</td><td>${s.agc_unloaded_gap_mm}</td></tr>`).join('');
+}
+
+async function runROT() {
+  const d = await postJSON('/api/rot', {
+    h_mm: +o_h.value, fdt: +o_fdt.value, target_ct: +o_ct.value,
+    c_pct: +o_c.value, mn_pct: +o_mn.value, nb_pct: +o_nb.value
+  });
+  const ms = d.microstructure, mp = d.mechanical_properties;
+  renderKPIs('rot-kpis', [
+    { lbl: 'Active Laminar Headers', val: `${d.active_water_headers} / ${d.available_headers}` },
+    { lbl: 'Achieved Coiling CT', val: `${d.achieved_coiling_temp_c} C`, cls: Math.abs(d.ct_tracking_error_c) <= 15 ? 'ok' : 'warn' },
+    { lbl: 'Yield Strength (YS)', val: `${mp.yield_strength_mpa} MPa`, cls: 'ok' },
+    { lbl: 'UTS / Elongation', val: `${mp.uts_mpa} MPa / ${mp.elongation_pct}%` },
+    { lbl: 'Ferrite Grain / Grade', val: `${ms.ferrite_grain_size_um} um | ${mp.qualified_grade.split(' ')[0]} ${mp.qualified_grade.split(' ')[1]} ${mp.qualified_grade.split(' ')[2]||''}` },
+  ]);
+  drawLines('rot-canvas', [{ name: 'Strip Temperature Along ROT (C)', data: d.rot_profile.temp_c, color: '#38bdf8' }]);
+}
+
+async function runUtil() {
+  const d = await postJSON('/api/utilities', {
+    throat_v: +u_vt.value, lg_ratio: +u_lg.value, inlet_dust: +u_dust.value,
+    circ_flow: +u_flow.value, coc: +u_coc.value, water_ph: +u_ph.value
+  });
+  const sc = d.scrubber, ct = d.cooling_tower;
+  renderKPIs('util-kpis', [
+    { lbl: 'Scrubber Outlet Dust', val: `${sc.outlet_dust_mg_nm3} mg/Nm3`, cls: sc.cpcb_compliant ? 'ok' : 'err' },
+    { lbl: 'Scrubber dP / Fan', val: `${sc.pressure_drop_kpa} kPa / ${sc.id_fan_power_kw} kW` },
+    { lbl: 'Cooling Heat Rejected', val: `${ct.heat_rejected_mw} MW` },
+    { lbl: 'Makeup / Blowdown', val: `${ct.makeup_water_m3_h} / ${ct.blowdown_m3_h} m3/h` },
+    { lbl: 'Langelier Index (LSI)', val: `${ct.langelier_saturation_index}`, cls: Math.abs(ct.langelier_saturation_index) <= 0.5 ? 'ok' : 'warn' },
+  ]);
+  document.getElementById('util-table').innerHTML =
+    '<tr><th>Particle Size (um)</th><th>Mass Fraction (%)</th><th>Impaction Kp</th><th>Capture Efficiency (%)</th></tr>' +
+    sc.fractional_efficiency.map(b => `<tr><td>${b.particle_um}</td><td>${b.mass_fraction_pct}%</td><td>${b.impaction_kp}</td><td>${b.collection_eff_pct}%</td></tr>`).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  runGas(); runBF(); runMelt(); runCaster(); runFurnace(); runMill(); runROT(); runUtil();
+});
+</script>
+</body>
+</html>
